@@ -18,6 +18,7 @@
 <body>
   <div class="card">
     <h1>{% trans "Contact Us" %}</h1>
+    {% for message in messages %}<p>{{ message }}</p>{% endfor %}
     <div class="contact-options">
       <a href="/send_mail" class="button email">{% trans "Send Email" %}</a>
       <a href="https://t.me/eighthundredthirtythree" target="_blank" class="button telegram">

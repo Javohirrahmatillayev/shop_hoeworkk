@@ -8,6 +8,9 @@ from django.db import migrations, models
 
 class Migration(migrations.Migration):
 
+    # CustomUser shu yerda yaratiladi, admin esa unga bog'lanadi: admin keyin ishlashi kerak
+    run_before = [('admin', '0001_initial')]
+
     dependencies = [
         ('app', '0001_initial'),
         ('auth', '0012_alter_user_first_name_max_length'),

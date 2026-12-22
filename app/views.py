@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.db import transaction
 from django.views import View
 from django.shortcuts import render, get_object_or_404, redirect, HttpResponse
 from .models import Category, Product, Order, ProductComment
@@ -178,7 +180,7 @@ class AddCategoryView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
     def handle_no_permission(self):
         if self.request.user.is_authenticated:
             return HttpResponseForbidden('You are not allowed to add categories.')
-        return super().handle_no_permissions()
+        return super().handle_no_permission()
     
     def form_valid(self, form):
         messages.success(self.request, "Category added succesfully!")
@@ -257,27 +259,35 @@ class PlaceOrderView(LoginRequiredMixin, View):
         return render(request, 'app/detail.html', {'product':product})
     
     def post(self, request, product_id, *args, **kwargs):
-        product = get_object_or_404(Product, id = product_id)
-        
-        name = request.POST.get("name")
-        phone = request.POST.get("phone")
-        quantity = int(request.POST.get("quantity", 0))
-        price = request.POST.get("price")
-        
-        if quantity > product.stock:
-            return HttpResponse("Not enough stock!")
-        
-        product.stock -= quantity
-        product.save()
-        
-        Order.objects.create(
-            user = request.user, 
-            phone = phone, 
-            quantity = quantity, 
-            product = product,
-            price = price
-        )
-        
+        phone = request.POST.get("phone", "").strip()
+        try:
+            quantity = int(request.POST.get("quantity", 0))
+        except ValueError:
+            quantity = 0
+
+        if quantity < 1 or not phone or len(phone) > 20:
+            messages.error(request, "Phone number or quantity is wrong!")
+            return redirect("app:product_detail", pk=product_id)
+
+        # Tranzaksiya va qulf: ikki kishi oxirgi tovarni bir vaqtda ololmaydi
+        with transaction.atomic():
+            product = get_object_or_404(Product.objects.select_for_update(), id=product_id)
+            if quantity > product.stock:
+                messages.error(request, "Not enough stock!")
+                return redirect("app:product_detail", pk=product_id)
+
+            product.stock -= quantity
+            product.save()
+            Order.objects.create(
+                user=request.user,
+                phone=phone,
+                quantity=quantity,
+                product=product,
+                # Narxni brauzer emas, server hisoblaydi
+                price=product.discounted_price * quantity,
+            )
+
+        messages.success(request, "Your order has been placed!")
         return redirect("app:home")
 
 
@@ -300,7 +310,7 @@ class ContactUsView(TemplateView):
 class SendEmailView(FormView):
     template_name = 'app/send_mail.html'
     form_class = EmailForm
-    success_url = reverse_lazy('app:success')
+    success_url = reverse_lazy('app:contact_us')
     
     def form_valid(self, form):
         subject = form.cleaned_data['subject']
@@ -312,8 +322,9 @@ class SendEmailView(FormView):
         send_mail(
             subject, 
             full_message,
-            'deozey7@gmail.com',
-            ['deozey7@gmail.com'],
+            settings.EMAIL_HOST_USER,
+            [settings.CONTACT_EMAIL],
         )
+        messages.success(self.request, "Your message has been sent!")
         return super().form_valid(form)
     

@@ -42,7 +42,8 @@ class Product(BaseModel):
     @property
     def discounted_price(self):
         if self.discount:
-            return self.price * Decimal(f'{(1 - self.discount / 100)}') 
+            price = self.price * (100 - self.discount) / 100
+            return price.quantize(Decimal('0.01'))
         
         return self.price
     
@@ -70,6 +71,7 @@ class CustomUserManager(BaseUserManager):
         extra_fields.setdefault('is_staff', True)
         extra_fields.setdefault('is_superuser', True)
         extra_fields.setdefault('is_active', True)
+        extra_fields.setdefault('role', 'admin')
 
         return self.create_user(phone_number, password, **extra_fields)
     

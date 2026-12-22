@@ -18,7 +18,8 @@ class CustomUserCreationForm(forms.ModelForm):
 
     class Meta:
         model = CustomUser
-        fields = ['username', 'email', 'phone_number', 'role']
+        # role bu yerda yo'q: aks holda istagan odam o'zini admin qilib oladi
+        fields = ['username', 'email', 'phone_number']
 
     def clean_password2(self):
         p1 = self.cleaned_data.get('password1')
@@ -48,7 +49,7 @@ class CategoryForm(forms.ModelForm):
         model = Category
         fields = ['title']
         widgets = {
-            'name': forms.TextInput(attrs={
+            'title': forms.TextInput(attrs={
                 'class': 'input-box',
                 'placeholder': 'Kategoriya nomi'
             })
@@ -66,7 +67,7 @@ class ProductCommentForm(forms.ModelForm):
             }),
             'rating': forms.Select(attrs={'class': 'form-select'}),
             'file': forms.ClearableFileInput(attrs={'class': 'form-control'}),      
-        },
+        }
         labels = {
             'comment': '',
             'rating': 'Rating',

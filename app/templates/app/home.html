@@ -7,6 +7,9 @@
 {% endblock %}
 
 {% block home_content %}
+{% for message in messages %}
+    <div class="alert alert-info">{{ message }}</div>
+{% endfor %}
 
 <header class="bg-dark py-5">
     <div class="container px-4 px-lg-5 my-5">
